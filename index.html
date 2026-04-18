@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>바이브 코딩 — 느낌으로 만드는 코드</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===== 전역 변수 & 리셋 ===== */
+    :root {
+      --bg: #080810;
+      --surface: #10101e;
+      --border: rgba(255,255,255,0.07);
+      --accent1: #7b5cff;
+      --accent2: #ff4dd8;
+      --accent3: #00e5c0;
+      --text: #f0f0ff;
+      --muted: rgba(240,240,255,0.45);
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body: 'Noto Sans KR', sans-serif;
+      --radius: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: linear-gradient(135deg, #ff0000, #ff7700, #ffff00, #00cc00, #0000ff, #8b00ff);
+      background-size: 400% 400%;
+      animation: rainbowShift 8s ease infinite;
+      color: var(--text);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    @keyframes rainbowShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ===== 커스텀 커서 ===== */
+    #cursor {
+      position: fixed; top: 0; left: 0; z-index: 9999;
+      width: 14px; height: 14px;
+      background: var(--accent1);
+      border-radius: 50%;
+      pointer-events: none;
+      transition: transform 0.15s ease, background 0.3s;
+      mix-blend-mode: screen;
+    }
+    #cursor-ring {
+      position: fixed; top: 0; left: 0; z-index: 9998;
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--accent2);
+      border-radius: 50%;
+      pointer-events: none;
+      transition: transform 0.35s cubic-bezier(.22,1,.36,1), opacity 0.3s;
+      opacity: 0.6;
+    }
+
+    /* ===== 배경 메쉬 (무지개로 교체) ===== */
+    .bg-mesh { display: none; }
+
+    /* ===== 노이즈 오버레이 ===== */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+    }
+
+    /* ===== 공통 레이아웃 ===== */
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 2; }
+
+    section { padding: 100px 0; }
+
+    /* ===== NAVBAR ===== */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 40px;
+      backdrop-filter: blur(20px) saturate(1.5);
+      background: rgba(8,8,16,0.7);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.4s;
+    }
+
+    .nav-logo {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+
+    .nav-links a {
+      text-decoration: none; color: var(--muted);
+      font-size: 0.85rem; letter-spacing: 1px;
+      transition: color 0.25s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-cta {
+      padding: 9px 22px;
+      border-radius: 50px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: #fff; font-size: 0.85rem; font-weight: 700;
+      text-decoration: none;
+      transition: opacity 0.25s, transform 0.2s;
+    }
+    .nav-cta:hover { opacity: 0.85; transform: scale(1.04); }
+
+    /* 햄버거 */
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+    .hamburger span { width: 24px; height: 2px; background: var(--text); border-radius: 2px; transition: 0.3s; }
+
+    /* ===== HERO ===== */
+    #hero {
+      min-height: 100vh;
+      display: flex; align-items: center;
+      padding-top: 90px;
+      position: relative; overflow: hidden;
+    }
+
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px;
+      border-radius: 50px;
+      border: 1px solid rgba(123,92,255,0.4);
+      background: rgba(123,92,255,0.08);
+      font-size: 0.75rem; letter-spacing: 2px; color: var(--accent1);
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s both;
+    }
+    .hero-badge::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent3); animation: pulse 1.8s infinite; }
+
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(3.5rem, 7vw, 6.5rem);
+      line-height: 0.95;
+      letter-spacing: 2px;
+      animation: fadeUp 0.7s 0.2s both;
+    }
+
+    .hero-title .highlight {
+      background: linear-gradient(90deg, var(--accent1) 0%, var(--accent2) 60%, var(--accent3) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-sub {
+      margin-top: 24px;
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 480px;
+      animation: fadeUp 0.7s 0.35s both;
+    }
+
+    .hero-actions {
+      display: flex; align-items: center; gap: 16px;
+      margin-top: 40px;
+      animation: fadeUp 0.7s 0.5s both;
+    }
+
+    .btn-primary {
+      padding: 14px 32px; border-radius: 50px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      color: #fff; font-weight: 700; font-size: 0.95rem;
+      text-decoration: none;
+      position: relative; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.3s;
+      box-shadow: 0 0 30px rgba(123,92,255,0.4);
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: rgba(255,255,255,0.12);
+      opacity: 0; transition: opacity 0.25s;
+    }
+    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 40px rgba(123,92,255,0.55); }
+    .btn-primary:hover::after { opacity: 1; }
+
+    .btn-ghost {
+      padding: 13px 28px; border-radius: 50px;
+      border: 1px solid var(--border);
+      background: transparent; color: var(--text);
+      font-size: 0.95rem; text-decoration: none;
+      display: flex; align-items: center; gap: 8px;
+      transition: border-color 0.25s, transform 0.2s;
+    }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.3); transform: translateY(-2px); }
+    .btn-ghost svg { width: 18px; height: 18px; }
+
+    /* 코드 카드 */
+    .hero-code-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: fadeUp 0.8s 0.3s both;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    }
+
+    .code-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 14px 18px;
+      background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .code-label { font-size: 0.75rem; color: var(--muted); margin-left: auto; letter-spacing: 1px; }
+
+    .code-body { padding: 24px; font-family: 'Courier New', monospace; font-size: 0.85rem; line-height: 1.8; }
+
+    .c-comment { color: #555e7a; }
+    .c-keyword { color: var(--accent1); }
+    .c-fn { color: var(--accent3); }
+    .c-str { color: var(--accent2); }
+    .c-num { color: #ffd080; }
+    .c-var { color: #c0c8ef; }
+
+    .typing-cursor {
+      display: inline-block;
+      width: 2px; height: 1em;
+      background: var(--accent3);
+      vertical-align: middle;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* ===== STATS ===== */
+    #stats { padding: 40px 0 80px; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .stat-item {
+      background: var(--surface);
+      padding: 40px 32px;
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 3.5rem;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: block;
+    }
+
+    .stat-label { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+
+    /* ===== WHAT IS ===== */
+    #what {
+      position: relative;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      letter-spacing: 3px;
+      color: var(--accent1);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: 1px;
+      margin-bottom: 24px;
+    }
+
+    .what-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+      margin-top: 60px;
+    }
+
+    .what-desc { font-size: 1.05rem; color: var(--muted); line-height: 1.9; }
+    .what-desc strong { color: var(--text); font-weight: 700; }
+
+    .what-cards { display: flex; flex-direction: column; gap: 16px; }
+
+    .what-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex; align-items: flex-start; gap: 18px;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .what-card:hover { border-color: rgba(123,92,255,0.4); transform: translateX(6px); }
+
+    .what-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+
+    .what-card-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+    .what-card-desc { font-size: 0.83rem; color: var(--muted); line-height: 1.65; }
+
+    /* ===== HOW IT WORKS ===== */
+    #how { background: rgba(255,255,255,0.015); }
+
+    .how-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-top: 60px;
+      counter-reset: step;
+    }
+
+    .how-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, border-color 0.3s;
+    }
+    .how-step:hover { transform: translateY(-6px); border-color: rgba(123,92,255,0.35); }
+
+    .how-step::before {
+      counter-increment: step;
+      content: "0" counter(step);
+      position: absolute; top: 20px; right: 20px;
+      font-family: var(--font-display);
+      font-size: 3.5rem;
+      color: rgba(255,255,255,0.03);
+      line-height: 1;
+    }
+
+    .step-icon { font-size: 2rem; margin-bottom: 20px; }
+    .step-title { font-weight: 700; margin-bottom: 10px; font-size: 0.95rem; }
+    .step-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.7; }
+
+    /* ===== TOOLS ===== */
+    #tools { }
+
+    .tools-intro { max-width: 560px; }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 52px;
+    }
+
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .tool-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    .tool-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,0.4); border-color: rgba(123,92,255,0.25); }
+    .tool-card:hover::before { transform: scaleX(1); }
+
+    .tool-logo { font-size: 2.2rem; margin-bottom: 16px; }
+    .tool-name { font-weight: 700; font-size: 1.05rem; margin-bottom: 8px; }
+    .tool-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.7; }
+    .tool-tag {
+      display: inline-block; margin-top: 14px;
+      padding: 4px 10px; border-radius: 50px;
+      font-size: 0.7rem; letter-spacing: 1px;
+      background: rgba(123,92,255,0.12);
+      color: var(--accent1);
+    }
+
+    /* ===== FAQ ===== */
+    #faq { background: rgba(255,255,255,0.015); }
+
+    .faq-list { margin-top: 52px; max-width: 720px; }
+
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-q {
+      width: 100%;
+      background: none; border: none; color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.95rem; font-weight: 700;
+      text-align: left;
+      padding: 22px 0;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: color 0.25s;
+    }
+    .faq-q:hover { color: var(--accent1); }
+
+    .faq-icon {
+      width: 24px; height: 24px; flex-shrink: 0;
+      border-radius: 50%; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; color: var(--accent1);
+      transition: transform 0.3s;
+    }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+
+    .faq-a {
+      font-size: 0.88rem; color: var(--muted); line-height: 1.85;
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.45s cubic-bezier(.4,0,.2,1), padding 0.35s;
+    }
+    .faq-item.open .faq-a { max-height: 300px; padding-bottom: 22px; }
+
+    /* ===== 공휴일 섹션 ===== */
+    #holidays { background: rgba(255,255,255,0.015); }
+
+    .holiday-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 52px;
+    }
+
+    .holiday-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+    }
+    .holiday-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(123,92,255,0.4);
+      box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+    }
+    .holiday-card.past {
+      opacity: 0.45;
+    }
+    .holiday-card.today {
+      border-color: var(--accent3);
+      box-shadow: 0 0 20px rgba(0,229,192,0.25);
+    }
+    .holiday-card.upcoming {
+      border-color: rgba(123,92,255,0.3);
+    }
+
+    .holiday-month {
+      font-size: 0.68rem;
+      letter-spacing: 2px;
+      color: var(--accent1);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .holiday-date {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      letter-spacing: 1px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .holiday-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .holiday-day {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .holiday-badge {
+      position: absolute; top: 14px; right: 14px;
+      font-size: 1.2rem;
+    }
+    .holiday-tag {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 3px 8px;
+      border-radius: 50px;
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      background: rgba(255,77,216,0.15);
+      color: var(--accent2);
+    }
+    .holiday-tag.alt { background: rgba(0,229,192,0.12); color: var(--accent3); }
+
+    .holidays-summary {
+      display: flex; gap: 24px; flex-wrap: wrap;
+      margin-top: 32px;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .summary-item { font-size: 0.85rem; color: var(--muted); }
+    .summary-item strong { color: var(--text); }
+
+    @media (max-width: 960px) {
+      .holiday-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .holiday-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ===== CTA ===== */
+    #cta {
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+
+    .cta-glow {
+      position: absolute;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(123,92,255,0.25) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      letter-spacing: 2px;
+      line-height: 1.05;
+      margin-bottom: 20px;
+    }
+
+    .cta-sub { font-size: 1.05rem; color: var(--muted); margin-bottom: 40px; }
+
+    .cta-actions { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: relative; z-index: 2;
+    }
+
+    .footer-logo {
+      font-family: var(--font-display);
+      font-size: 1.3rem; letter-spacing: 3px;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .footer-copy { font-size: 0.78rem; color: var(--muted); }
+
+    /* ===== 스크롤 애니메이션 ===== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0; transform: translateY(36px);
+      transition: opacity 0.7s cubic-bezier(.22,1,.36,1), transform 0.7s cubic-bezier(.22,1,.36,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ===== 반응형 ===== */
+    @media (max-width: 960px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .hero-code-card { display: none; }
+      .what-grid { grid-template-columns: 1fr; gap: 40px; }
+      .how-steps { grid-template-columns: repeat(2, 1fr); }
+      .tools-grid { grid-template-columns: repeat(2, 1fr); }
+      .stats-grid { grid-template-columns: 1fr; gap: 2px; }
+    }
+
+    @media (max-width: 640px) {
+      nav { padding: 16px 20px; }
+      .nav-links, .nav-cta { display: none; }
+      .hamburger { display: flex; }
+      .container { padding: 0 20px; }
+      section { padding: 70px 0; }
+      .how-steps { grid-template-columns: 1fr; }
+      .tools-grid { grid-template-columns: 1fr; }
+      footer { flex-direction: column; gap: 12px; text-align: center; }
+    }
+
+    /* 모바일 메뉴 */
+    #mobile-menu {
+      display: none;
+      position: fixed; inset: 0; z-index: 99;
+      background: var(--bg);
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 32px;
+    }
+    #mobile-menu.open { display: flex; }
+    #mobile-menu a { font-size: 1.5rem; color: var(--text); text-decoration: none; font-weight: 700; }
+    .menu-close { position: absolute; top: 20px; right: 24px; font-size: 2rem; cursor: pointer; color: var(--muted); }
+
+    /* 스크롤바 */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent1); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- 커서 -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- 배경 -->
+<div class="bg-mesh"></div>
+
+<!-- 모바일 메뉴 -->
+<div id="mobile-menu">
+  <span class="menu-close" id="menuClose">✕</span>
+  <a href="#what">바이브 코딩이란?</a>
+  <a href="#how">어떻게 하나요?</a>
+  <a href="#tools">도구 모음</a>
+  <a href="#faq">자주 묻는 질문</a>
+  <a href="#cta" style="color: var(--accent1);">시작하기</a>
+</div>
+
+<!-- 네비게이션 -->
+<nav>
+  <div class="nav-logo">VIBE CODE</div>
+  <ul class="nav-links">
+    <li><a href="#what">바이브 코딩이란?</a></li>
+    <li><a href="#how">어떻게 하나요?</a></li>
+    <li><a href="#tools">도구 모음</a></li>
+    <li><a href="#holidays">2026 쉬는 날</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+  <a href="#cta" class="nav-cta">지금 시작하기</a>
+  <div class="hamburger" id="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- 히어로 -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">✦ AI 시대의 새로운 개발 방식</div>
+        <h1 class="hero-title">
+          코드를<br>
+          <span class="highlight">느껴라</span><br>
+          VIBE CODING
+        </h1>
+        <p class="hero-sub">
+          코딩을 몰라도 괜찮아요. AI에게 말하듯 설명하면,<br>
+          AI가 코드를 만들어줍니다. 당신은 <strong>아이디어만</strong> 가져오세요.
+        </p>
+        <div class="hero-actions">
+          <a href="#what" class="btn-primary">바이브 코딩 알아보기 →</a>
+          <a href="#how" class="btn-ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
+            </svg>
+            작동 방식 보기
+          </a>
+        </div>
+      </div>
+
+      <!-- 코드 카드 -->
+      <div class="hero-code-card">
+        <div class="code-bar">
+          <div class="dot dot-r"></div>
+          <div class="dot dot-y"></div>
+          <div class="dot dot-g"></div>
+          <span class="code-label">my-first-app.js</span>
+        </div>
+        <div class="code-body">
+          <div><span class="c-comment">// 💬 AI에게 이렇게 말했어요:</span></div>
+          <div><span class="c-comment">// "버튼 누르면 화면이 바뀌는 앱 만들어줘"</span></div>
+          <br>
+          <div><span class="c-keyword">const</span> <span class="c-var">app</span> = {</div>
+          <div>&nbsp;&nbsp;<span class="c-fn">start</span>() {</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="c-var">console</span>.<span class="c-fn">log</span>(<span class="c-str">"✨ 앱 시작!"</span>);</div>
+          <div>&nbsp;&nbsp;},</div>
+          <div>&nbsp;&nbsp;<span class="c-var">version</span>: <span class="c-str">"1.0.0"</span>,</div>
+          <div>&nbsp;&nbsp;<span class="c-var">users</span>: <span class="c-num">0</span></div>
+          <div>};</div>
+          <br>
+          <div><span class="c-fn">app</span>.<span class="c-fn">start</span>();</div>
+          <div><span class="c-comment">// ✅ 완성! 단 <span class="c-num">3</span>분만에</span><span class="typing-cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 통계 -->
+<section id="stats">
+  <div class="container">
+    <div class="stats-grid reveal">
+      <div class="stat-item">
+        <span class="stat-num" data-target="87">0</span>
+        <span class="stat-label">% 개발자가 AI 코딩 도구 사용 중</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num" data-target="10">0</span>
+        <span class="stat-label">배 빠른 프로토타입 제작 속도</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num" data-target="0">0</span>
+        <span class="stat-label">줄의 코드도 직접 안 써도 됨</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 바이브 코딩이란? -->
+<section id="what">
+  <div class="container">
+    <p class="section-label reveal">WHAT IS VIBE CODING</p>
+    <h2 class="section-title reveal">바이브 코딩이란<br>무엇인가요?</h2>
+
+    <div class="what-grid">
+      <div class="reveal">
+        <p class="what-desc">
+          바이브 코딩(Vibe Coding)은 <strong>2025년 AI 연구자 안드레이 카르파티(Andrej Karpathy)</strong>가 처음 제안한 개발 방식이에요.<br><br>
+          핵심은 간단해요. 직접 코드를 작성하는 대신, <strong>AI에게 내가 원하는 것을 말로 설명</strong>하면 AI가 코드를 만들어줍니다.<br><br>
+          마치 음악을 들으며 느낌으로 춤을 추듯, 코딩의 세부사항을 몰라도 <strong>감각과 아이디어만으로 소프트웨어를 만드는</strong> 새로운 패러다임이에요.<br><br>
+          코딩 지식이 없어도 누구나 앱, 웹사이트, 게임을 만들 수 있는 시대가 열렸습니다.
+        </p>
+      </div>
+
+      <div class="what-cards">
+        <div class="what-card reveal">
+          <div class="what-icon" style="background:rgba(123,92,255,0.15)">💬</div>
+          <div>
+            <div class="what-card-title">말로 하는 코딩</div>
+            <div class="what-card-desc">코드를 직접 쓰는 대신, AI에게 원하는 기능을 자연어로 설명합니다.</div>
+          </div>
+        </div>
+        <div class="what-card reveal">
+          <div class="what-icon" style="background:rgba(255,77,216,0.15)">⚡</div>
+          <div>
+            <div class="what-card-title">초고속 프로토타이핑</div>
+            <div class="what-card-desc">기존에 수일이 걸리던 작업이 몇 분~몇 시간으로 단축됩니다.</div>
+          </div>
+        </div>
+        <div class="what-card reveal">
+          <div class="what-icon" style="background:rgba(0,229,192,0.15)">🔄</div>
+          <div>
+            <div class="what-card-title">즉각적인 반복 수정</div>
+            <div class="what-card-desc">"이 버튼 색깔 바꿔줘", "이 기능 추가해줘" — 말 한 마디로 수정 완료.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 어떻게 하나요? -->
+<section id="how">
+  <div class="container">
+    <p class="section-label reveal">HOW IT WORKS</p>
+    <h2 class="section-title reveal">4단계로 끝나는<br>바이브 코딩</h2>
+
+    <div class="how-steps">
+      <div class="how-step reveal">
+        <div class="step-icon">💡</div>
+        <div class="step-title">1. 아이디어 떠올리기</div>
+        <div class="step-desc">만들고 싶은 것을 한 문장으로 정리해요. "요리 레시피 저장 앱", "친구들과 투표하는 사이트" 뭐든 좋아요.</div>
+      </div>
+      <div class="how-step reveal">
+        <div class="step-icon">🤖</div>
+        <div class="step-title">2. AI에게 설명하기</div>
+        <div class="step-desc">Claude, ChatGPT, Cursor 같은 AI 도구에 내 아이디어를 자세히 설명합니다. AI가 코드를 만들어줘요.</div>
+      </div>
+      <div class="how-step reveal">
+        <div class="step-icon">👀</div>
+        <div class="step-title">3. 결과 확인하기</div>
+        <div class="step-desc">AI가 만든 결과물을 실행해봅니다. 마음에 안 드는 부분이 있으면 AI에게 다시 말해요.</div>
+      </div>
+      <div class="how-step reveal">
+        <div class="step-icon">🚀</div>
+        <div class="step-title">4. 반복하며 완성!</div>
+        <div class="step-desc">"이 부분은 이렇게 바꿔줘"를 반복하다 보면 어느새 나만의 완성된 앱이 탄생해요.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 도구 모음 -->
+<section id="tools">
+  <div class="container">
+    <div class="tools-intro">
+      <p class="section-label reveal">TOOLS</p>
+      <h2 class="section-title reveal">바이브 코딩에<br>쓰는 도구들</h2>
+    </div>
+
+    <div class="tools-grid">
+      <div class="tool-card reveal">
+        <div class="tool-logo">🤖</div>
+        <div class="tool-name">Claude (클로드)</div>
+        <div class="tool-desc">Anthropic이 만든 AI. 코드 생성, 설명, 디버깅까지 모두 대화로 해결. 한국어 지원 탁월.</div>
+        <span class="tool-tag">추천 ★★★</span>
+      </div>
+      <div class="tool-card reveal">
+        <div class="tool-logo">⚡</div>
+        <div class="tool-name">Cursor</div>
+        <div class="tool-desc">AI가 내장된 코드 편집기. 옆에서 실시간으로 도와주는 AI 페어 프로그래머 같은 존재.</div>
+        <span class="tool-tag">코드 편집기</span>
+      </div>
+      <div class="tool-card reveal">
+        <div class="tool-logo">🌊</div>
+        <div class="tool-name">Bolt.new</div>
+        <div class="tool-desc">브라우저에서 바로 앱을 만들고 배포까지. 설치 없이 즉시 시작 가능한 올인원 플랫폼.</div>
+        <span class="tool-tag">브라우저 기반</span>
+      </div>
+      <div class="tool-card reveal">
+        <div class="tool-logo">💜</div>
+        <div class="tool-name">Lovable</div>
+        <div class="tool-desc">대화형 UI로 웹 앱을 만드는 서비스. "이런 앱 만들어줘"라고 입력하면 바로 완성.</div>
+        <span class="tool-tag">앱 빌더</span>
+      </div>
+      <div class="tool-card reveal">
+        <div class="tool-logo">🔧</div>
+        <div class="tool-name">Windsurf</div>
+        <div class="tool-desc">Codeium이 만든 AI 개발 환경. Cascade AI가 전체 프로젝트 맥락을 이해하고 도와줌.</div>
+        <span class="tool-tag">IDE</span>
+      </div>
+      <div class="tool-card reveal">
+        <div class="tool-logo">🐱</div>
+        <div class="tool-name">GitHub Copilot</div>
+        <div class="tool-desc">GitHub과 OpenAI가 만든 코딩 AI. 타이핑하면 자동완성처럼 코드를 제안해줘요.</div>
+        <span class="tool-tag">자동완성</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="container">
+    <p class="section-label reveal">FAQ</p>
+    <h2 class="section-title reveal">자주 묻는 질문</h2>
+
+    <div class="faq-list">
+
+      <div class="faq-item reveal">
+        <button class="faq-q">
+          코딩을 전혀 몰라도 할 수 있나요?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">네, 가능해요! 바이브 코딩의 핵심은 AI에게 자연어로 설명하는 것입니다. 코딩 문법을 몰라도, AI가 여러분의 말을 코드로 변환해줘요. 다만, 결과물을 이해하고 수정 방향을 잡는 능력은 조금씩 늘어나면 더욱 도움이 돼요.</div>
+      </div>
+
+      <div class="faq-item reveal">
+        <button class="faq-q">
+          완성된 서비스를 실제로 출시할 수 있나요?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">물론이에요! 실제로 바이브 코딩으로 만든 앱이 앱 스토어에 출시되고, 수익을 올리는 사례가 전 세계적으로 늘고 있어요. 초기 프로토타입은 바이브 코딩으로 빠르게 만들고, 복잡한 부분은 개발자와 협력하는 방식으로 많이 활용됩니다.</div>
+      </div>
+
+      <div class="faq-item reveal">
+        <button class="faq-q">
+          AI가 만든 코드는 보안상 안전한가요?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">좋은 질문이에요. AI가 생성한 코드도 보안 취약점이 있을 수 있습니다. 중요한 서비스라면 코드 리뷰를 받거나 보안 전문가의 검토를 거치는 것이 좋아요. 개인 프로젝트나 프로토타입 단계에서는 충분히 활용할 수 있습니다.</div>
+      </div>
+
+      <div class="faq-item reveal">
+        <button class="faq-q">
+          어떤 도구부터 시작하면 좋을까요?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">완전 초보자에게는 Bolt.new나 Lovable을 추천해요. 설치 없이 브라우저에서 바로 시작할 수 있거든요. Claude나 ChatGPT와 대화하면서 코드를 요청하는 것도 좋은 출발점이에요. 조금 익숙해지면 Cursor 같은 전문 도구로 넘어가세요.</div>
+      </div>
+
+      <div class="faq-item reveal">
+        <button class="faq-q">
+          비용이 많이 드나요?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">대부분의 도구가 무료 플랜을 제공해요. Claude, ChatGPT 모두 기본 사용은 무료이고, Bolt.new도 일정 크레딧을 무료 제공합니다. 본격적으로 활용하려면 월 $10~$20 수준의 유료 플랜이 필요하지만, 그 가치는 충분해요.</div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- 2026 공휴일 -->
+<section id="holidays">
+  <div class="container">
+    <p class="section-label reveal">2026 PUBLIC HOLIDAYS</p>
+    <h2 class="section-title reveal">2026년 🇰🇷<br>올해의 쉬는 날</h2>
+
+    <div class="holidays-summary reveal">
+      <div class="summary-item">📅 총 법정공휴일 <strong>20일</strong></div>
+      <div class="summary-item">🔴 주말 겹침 <strong>4일</strong> (대체공휴일 적용)</div>
+      <div class="summary-item">✨ 2026 신규 <strong>노동절 + 제헌절</strong> 공휴일 추가!</div>
+    </div>
+
+    <div class="holiday-grid" id="holiday-grid">
+      <!-- JS로 렌더링 -->
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-glow"></div>
+  <div class="container" style="text-align:center">
+    <p class="section-label reveal" style="justify-content:center;display:flex">START NOW</p>
+    <h2 class="cta-title reveal">지금 당신의<br><span class="highlight">첫 번째 앱</span>을<br>만들어보세요</h2>
+    <p class="cta-sub reveal">코딩 몰라도 괜찮아요. AI가 다 도와줍니다.</p>
+    <div class="cta-actions reveal">
+      <a href="https://bolt.new" target="_blank" class="btn-primary">Bolt.new로 시작하기 →</a>
+      <a href="https://claude.ai" target="_blank" class="btn-ghost">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        Claude에게 물어보기
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 푸터 -->
+<footer>
+  <div class="footer-logo">VIBE CODE</div>
+  <p class="footer-copy">© 2025 Vibe Coding Landing Page. AI 시대의 새로운 개발 문화.</p>
+</footer>
+
+<script>
+  /* ===== 커스텀 커서 ===== */
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = -100, my = -100, rx = -100, ry = -100;
+
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+  function animCursor() {
+    cursor.style.transform = `translate(${mx - 7}px, ${my - 7}px)`;
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.style.transform += ' scale(1.8)');
+    el.addEventListener('mouseleave', () => {});
+  });
+
+  /* ===== 스크롤 애니메이션 ===== */
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        const siblings = Array.from(e.target.parentNode.querySelectorAll('.reveal'));
+        const idx = siblings.indexOf(e.target);
+        e.target.style.transitionDelay = `${idx * 0.08}s`;
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => observer.observe(el));
+
+  /* ===== 숫자 카운터 ===== */
+  const counters = document.querySelectorAll('.stat-num[data-target]');
+  const cObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target;
+        const target = +el.dataset.target;
+        let current = 0;
+        const step = target / 40;
+        const timer = setInterval(() => {
+          current = Math.min(current + step, target);
+          el.textContent = Math.round(current) + (target === 87 ? '%' : target === 10 ? 'x' : '');
+          if (current >= target) clearInterval(timer);
+        }, 35);
+        cObserver.unobserve(el);
+      }
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(c => cObserver.observe(c));
+
+  /* ===== FAQ 아코디언 ===== */
+  document.querySelectorAll('.faq-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(i => i.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  /* ===== 모바일 메뉴 ===== */
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobile-menu');
+  const menuClose = document.getElementById('menuClose');
+
+  hamburger.addEventListener('click', () => mobileMenu.classList.add('open'));
+  menuClose.addEventListener('click', () => mobileMenu.classList.remove('open'));
+  mobileMenu.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => mobileMenu.classList.remove('open'));
+  });
+
+  /* ===== 2026 공휴일 렌더링 ===== */
+  const holidays2026 = [
+    { date: '2026-01-01', name: '신정', day: '목요일', emoji: '🎉', month: '1월' },
+    { date: '2026-02-16', name: '설날 연휴', day: '월요일', emoji: '🏮', month: '2월', tag: '연휴' },
+    { date: '2026-02-17', name: '설날', day: '화요일', emoji: '🎊', month: '2월', tag: '연휴' },
+    { date: '2026-02-18', name: '설날 연휴', day: '수요일', emoji: '🏮', month: '2월', tag: '연휴' },
+    { date: '2026-03-01', name: '삼일절', day: '일요일', emoji: '🇰🇷', month: '3월' },
+    { date: '2026-03-02', name: '대체공휴일', day: '월요일', emoji: '📅', month: '3월', tag: '대체', alt: true },
+    { date: '2026-05-01', name: '노동절', day: '금요일', emoji: '✊', month: '5월', tag: '신규' },
+    { date: '2026-05-05', name: '어린이날', day: '화요일', emoji: '🎠', month: '5월' },
+    { date: '2026-05-24', name: '부처님오신날', day: '일요일', emoji: '🪷', month: '5월' },
+    { date: '2026-05-25', name: '대체공휴일', day: '월요일', emoji: '📅', month: '5월', tag: '대체', alt: true },
+    { date: '2026-06-03', name: '지방선거일', day: '수요일', emoji: '🗳️', month: '6월' },
+    { date: '2026-06-06', name: '현충일', day: '토요일', emoji: '🎗️', month: '6월' },
+    { date: '2026-07-17', name: '제헌절', day: '금요일', emoji: '📜', month: '7월', tag: '신규' },
+    { date: '2026-08-15', name: '광복절', day: '토요일', emoji: '🌟', month: '8월' },
+    { date: '2026-08-17', name: '대체공휴일', day: '월요일', emoji: '📅', month: '8월', tag: '대체', alt: true },
+    { date: '2026-09-24', name: '추석 연휴', day: '목요일', emoji: '🌕', month: '9월', tag: '연휴' },
+    { date: '2026-09-25', name: '추석', day: '금요일', emoji: '🎑', month: '9월', tag: '연휴' },
+    { date: '2026-09-26', name: '추석 연휴', day: '토요일', emoji: '🌕', month: '9월', tag: '연휴' },
+    { date: '2026-10-03', name: '개천절', day: '토요일', emoji: '🏔️', month: '10월' },
+    { date: '2026-10-05', name: '대체공휴일', day: '월요일', emoji: '📅', month: '10월', tag: '대체', alt: true },
+    { date: '2026-10-09', name: '한글날', day: '금요일', emoji: '한', month: '10월' },
+    { date: '2026-12-25', name: '크리스마스', day: '금요일', emoji: '🎄', month: '12월' },
+  ];
+
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const grid = document.getElementById('holiday-grid');
+
+  holidays2026.forEach(h => {
+    const hDate = new Date(h.date);
+    const isPast = hDate < today;
+    const isToday = hDate.getTime() === today.getTime();
+    const dayNum = h.date.split('-')[2].replace(/^0/, '');
+
+    const card = document.createElement('div');
+    card.className = 'holiday-card reveal' + (isPast ? ' past' : isToday ? ' today' : ' upcoming');
+
+    const dDiff = Math.ceil((hDate - today) / (1000*60*60*24));
+    let dTag = '';
+    if (isToday) dTag = '<span class="holiday-tag alt">오늘! 🎉</span>';
+    else if (!isPast && dDiff <= 30) dTag = `<span class="holiday-tag alt">D-${dDiff}</span>`;
+    else if (h.tag === '대체') dTag = `<span class="holiday-tag alt">${h.tag}</span>`;
+    else if (h.tag) dTag = `<span class="holiday-tag">${h.tag}</span>`;
+
+    card.innerHTML = `
+      <div class="holiday-badge">${h.emoji}</div>
+      <div class="holiday-month">${h.month}</div>
+      <div class="holiday-date">${dayNum}일</div>
+      <div class="holiday-name">${h.name}</div>
+      <div class="holiday-day">${h.day}</div>
+      ${dTag}
+    `;
+    grid.appendChild(card);
+  });
+
+  // reveal 재등록 (동적 추가된 카드 포함)
+  document.querySelectorAll('#holiday-grid .reveal').forEach(el => observer.observe(el));
+
+
+  window.addEventListener('scroll', () => {
+    const nav = document.querySelector('nav');
+    nav.style.background = window.scrollY > 60
+      ? 'rgba(8,8,16,0.92)'
+      : 'rgba(8,8,16,0.7)';
+  });
+</script>
+</body>
+</html>
